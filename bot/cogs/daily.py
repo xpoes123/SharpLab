@@ -55,7 +55,7 @@ def _expert_blurb(day: str, difficulty: str) -> str:
     if difficulty != "expert":
         return ""
     if date.fromisoformat(day).weekday() == 6:
-        return "\n\n🔥 **Super-hard Sunday** — a big 8×8 expert board. Good luck."
+        return "\n\n🔥 **Super-hard Sunday** — a 40+ move expert board. Good luck."
     return ("\n\n🔥 **Sneak peek:** from now on, **every Sunday is a super-hard puzzle** — a big 8×8 "
             "expert board. Today's a taste of what's coming.")
 

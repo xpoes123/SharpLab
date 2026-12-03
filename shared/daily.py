@@ -36,15 +36,15 @@ DAILY_GAMES = {trappig.ID: trappig, rushhour.ID: rushhour,
 DAILY_POOL = [rushhour.ID, trappig.ID, mastermind.ID]   # era-1 pool (kept for reference/history)
 POOL_START_DAY = "2026-08-21"
 #   era 3 (2026-09-24): Windmill retired (never worth keeping); re-anchor so Countdown is live today.
-#   era 4 (2026-12-04): Evens debuts, Unlock graduates from trial; Trap the Pig / Rush Hour drop to
-#   1 day in 8. Keep the pool length coprime to 3 (difficulties) and 7 (the Sunday override) or a
+#   era 4 (2026-12-04): Evens debuts, Unlock graduates from trial, Trap the Pig retired (stays
+#   registered for history); Rush Hour runs 1 day in 8 plus expert Sundays. Keep the pool length coprime to 3 (difficulties) and 7 (the Sunday override) or a
 #   game gets stuck on one difficulty / always lands on Sunday and never shows.
 _ERAS: list[tuple[str, list[str]]] = [
     ("2026-08-21", [rushhour.ID, trappig.ID, mastermind.ID]),
     ("2026-09-19", [countdown.ID, rushhour.ID, trappig.ID]),
     ("2026-09-24", [countdown.ID, rushhour.ID, trappig.ID]),
     ("2026-12-04", [evens.ID, unlock.ID, countdown.ID, evens.ID,
-                    trappig.ID, unlock.ID, evens.ID, rushhour.ID]),
+                    rushhour.ID, unlock.ID, evens.ID, countdown.ID]),
 ]
 
 # day → (game_id, difficulty) for trial runs of new games. Forward-only, like the Sunday override.
@@ -91,7 +91,7 @@ def schedule(day: str) -> tuple[str, str]:
     # daily_results shows people played it (Mastermind/Windmill were pulled within days).
     if day in TRIAL_DAYS:
         return TRIAL_DAYS[day]
-    # Super-hard Sundays: an 8×8 expert Rush Hour (plus a one-off sneak peek on 2026-11-03).
+    # Super-hard Sundays: an expert (40+ move) Rush Hour (plus a one-off sneak peek on 2026-11-03).
     # Forward-only: earlier days keep their scheduled game so cached puzzles/leaderboards resolve.
     if day >= "2026-11-03" and (date.fromisoformat(day).weekday() == 6 or day == "2026-11-03"):
         return rushhour.ID, "expert"
