@@ -55,12 +55,14 @@ def test_build_solvable_deterministic():
     assert a["cars"] == b["cars"]
 
 
-def test_easy_par_in_range():
+def test_bank_tiers_are_hard_and_pars_exact():
     from shared import daily
-    for off in range(8):
-        board = rh.build_solvable(daily.seed_for("rushhour", f"2026-09-1{off}"), "easy")
-        p, _ = rh.par(board)
-        assert 3 <= p <= 13    # easy stays gentle
+    floors = {"easy": 16, "medium": 24, "hard": 33}
+    for off in range(4):
+        for diff, lo in floors.items():
+            board = rh.build_solvable(daily.seed_for("rushhour", f"2026-12-1{off}"), diff)
+            p, _ = rh.par(board)
+            assert p >= lo and rh.solve(board) == p    # bank par matches our own BFS
 
 
 def test_preview_caches_board_within_ttl():

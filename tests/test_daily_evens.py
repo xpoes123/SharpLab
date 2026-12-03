@@ -39,5 +39,5 @@ def test_validate_rejects_bad_grabs():
 def test_rotation_runs_evens_and_unlock():
     days = [daily.schedule(f"2026-12-{d:02d}")[0] for d in range(4, 28)]
     assert days[0] == "evens"
-    assert days.count("evens") > days.count("trappig") and days.count("unlock") > days.count("trappig")
+    assert "trappig" not in days and days.count("evens") > days.count("rushhour")
     assert "countdown" in days                                           # pool not aligned to Sundays
