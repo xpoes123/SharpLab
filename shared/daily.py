@@ -14,7 +14,7 @@ import os
 from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
-from shared.daily_games import countdown, mastermind, rushhour, trappig, unlock
+from shared.daily_games import countdown, evens, mastermind, rushhour, trappig, unlock
 
 ET = ZoneInfo("America/New_York")
 ROLLOVER_HOUR = 4                # a puzzle-day runs 4am ET → 4am ET
@@ -24,7 +24,8 @@ EPOCH = date(2026, 1, 1)         # day_index origin
 # been retired from the active rotation (see _ERAS) so historical Mastermind days still render on
 # leaderboards; it just never gets scheduled again.
 DAILY_GAMES = {trappig.ID: trappig, rushhour.ID: rushhour,
-               mastermind.ID: mastermind, countdown.ID: countdown, unlock.ID: unlock}
+               mastermind.ID: mastermind, countdown.ID: countdown, unlock.ID: unlock,
+               evens.ID: evens}
 
 # Rotation eras: (start_day, pool). A day uses the LATEST era whose start_day <= it; before the
 # first era only Trap the Pig runs. Each era is anchored at its own start, so introducing or
@@ -35,10 +36,15 @@ DAILY_GAMES = {trappig.ID: trappig, rushhour.ID: rushhour,
 DAILY_POOL = [rushhour.ID, trappig.ID, mastermind.ID]   # era-1 pool (kept for reference/history)
 POOL_START_DAY = "2026-08-21"
 #   era 3 (2026-09-24): Windmill retired (never worth keeping); re-anchor so Countdown is live today.
+#   era 4 (2026-12-04): Evens debuts, Unlock graduates from trial; Trap the Pig / Rush Hour drop to
+#   1 day in 8. Keep the pool length coprime to 3 (difficulties) and 7 (the Sunday override) or a
+#   game gets stuck on one difficulty / always lands on Sunday and never shows.
 _ERAS: list[tuple[str, list[str]]] = [
     ("2026-08-21", [rushhour.ID, trappig.ID, mastermind.ID]),
     ("2026-09-19", [countdown.ID, rushhour.ID, trappig.ID]),
     ("2026-09-24", [countdown.ID, rushhour.ID, trappig.ID]),
+    ("2026-12-04", [evens.ID, unlock.ID, countdown.ID, evens.ID,
+                    trappig.ID, unlock.ID, evens.ID, rushhour.ID]),
 ]
 
 # day → (game_id, difficulty) for trial runs of new games. Forward-only, like the Sunday override.

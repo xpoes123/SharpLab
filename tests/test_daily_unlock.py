@@ -37,7 +37,7 @@ def test_validate_rejects_wrong_picture():
 def test_trial_day_is_out_of_rotation(monkeypatch):
     monkeypatch.setitem(daily.TRIAL_DAYS, "2026-11-15", ("unlock", "medium"))   # a Sunday
     assert daily.schedule("2026-11-15") == ("unlock", "medium")         # beats the Sunday override
-    assert all(daily.schedule(f"2026-12-{d:02d}")[0] != "unlock" for d in range(1, 29))
+    assert all(daily.schedule(f"2026-11-{d:02d}")[0] != "unlock" for d in range(16, 31))   # pre-era-4
 
 
 def test_difficulty_tracks_solver_effort():
