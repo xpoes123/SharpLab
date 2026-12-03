@@ -80,11 +80,14 @@ const isRush = () => gameId() === "rushhour";
 const isMind = () => gameId() === "mastermind";
 const isCount = () => gameId() === "countdown";
 const isUnlock = () => gameId() === "unlock";
-const unitWord = () => (isUnlock() ? "dots" : isCount() ? "numbers" : isMind() ? "guesses" : isRush() ? "moves" : "fences"); // lowercase, for prose
-const unitLabel = () => (isUnlock() ? "Dots" : isCount() ? "Numbers" : isMind() ? "Guesses" : isRush() ? "Moves" : "Fences"); // Titlecase, for headers
-const solvedTitle = () => (isUnlock() ? "🔓 Unlocked!" : isMind() ? "🎉 Cracked!" : isRush() || isCount() ? "🎉 Solved!" : "🎉 Trapped!");
-const solvedVerb = () => (isUnlock() ? "Unlocked" : isMind() ? "Cracked" : "Solved");
+const isEvens = () => gameId() === "evens";
+const unitWord = () => (isEvens() ? "cards" : isUnlock() ? "dots" : isCount() ? "numbers" : isMind() ? "guesses" : isRush() ? "moves" : "fences"); // lowercase, for prose
+const unitLabel = () => (isEvens() ? "Cards" : isUnlock() ? "Dots" : isCount() ? "Numbers" : isMind() ? "Guesses" : isRush() ? "Moves" : "Fences"); // Titlecase, for headers
+const solvedTitle = () => (isEvens() ? "🎨 Cleared!" : isUnlock() ? "🔓 Unlocked!" : isMind() ? "🎉 Cracked!" : isRush() || isCount() ? "🎉 Solved!" : "🎉 Trapped!");
+const solvedVerb = () => (isEvens() ? "Cleared" : isUnlock() ? "Unlocked" : isMind() ? "Cracked" : "Solved");
 function ruleText() {
+  if (isEvens())
+    return "Pick cards so every colour shows up an even number of times — the lights show which are odd. Clear the whole deck; everyone gets today's shuffle, fastest clear wins.";
   if (isUnlock())
     return "Redraw the phone's unlock pattern — find an order of dots that draws exactly these lines. Everyone gets today's pattern; fastest unlock wins.";
   if (isCount())
@@ -213,7 +216,8 @@ function onSolvedFlow() {
   if (D.over || D.submitted) return;
   D.over = true;
   stopTimer();
-  const n = D.renderer ? D.renderer.getMoves().length : 0;
+  const moves = D.renderer ? D.renderer.getMoves() : [];
+  const n = isEvens() ? moves.flat().length : moves.length; // evens moves are grabs of cards
   showNotice("info", `🎉 ${esc(solvedVerb())} in ${n} ${esc(unitWord())} — submitting your result…`);
   submit();
 }
