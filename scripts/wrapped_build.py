@@ -124,7 +124,7 @@ Stick to shared interests and events; nothing private about any individual.
 
 async def ask(client, prompt: str) -> dict:
     r = await client.messages.create(model=MODEL, max_tokens=800, messages=[{"role": "user", "content": prompt}])
-    text = r.content[0].text
+    text = next(b.text for b in r.content if b.type == "text")   # skip any thinking block
     return json.loads(text[text.index("{"): text.rindex("}") + 1])
 
 
