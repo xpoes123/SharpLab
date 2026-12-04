@@ -31,6 +31,8 @@ def test_build_people_and_server(monkeypatch):
     assert a["top_message"]["reacts"] == 4 and a["emoji"] == [["😭", 6]]
     assert people["b"]["replies_to"] == [["A", 4]] and server["duos"] == [["A", "B", 4]]
     assert not any(w.startswith("retard") for w, _ in server["words"])     # slurs never surface
+    assert all("retard" not in q["text"] for q in server["top_messages"])
+    assert wb.readable("<@42> hi <:pog:123>", {"42": "A"}) == "@A hi :pog:"
 
 
 def test_api_requires_session():
