@@ -6479,3 +6479,44 @@ async def get_showdown_board(day: str, variant: str, hands: int, limit: int = 50
             "WHERE puzzle_date=? AND variant=? AND hands=? AND finished_at IS NOT NULL "
             "ORDER BY score_ms ASC, finished_at ASC LIMIT ?", (day, variant, hands, limit))
         return [dict(r) for r in await cur.fetchall()]
+
+
+async def get_wrapped_activity(since: str) -> dict[str, dict]:
+    """Per-user SharpLab activity since `since` (ISO date) for Wrapped: casino, dailies, pick'em,
+    logged bets, stock trades, achievements. {discord_user: {...}}; missing sections are absent."""
+    out: dict[str, dict] = {}
+
+    def put(uid, key, val):
+        out.setdefault(uid, {})[key] = val
+
+    async with aiosqlite.connect(DB_PATH) as db:
+        db.row_factory = aiosqlite.Row
+        q = [
+            ("casino", "SELECT discord_user u, COUNT(*) hands, SUM(wagered) wagered, "
+                       "SUM(payout - wagered) net, MAX(payout - wagered) best FROM casino_history "
+                       "WHERE played_at >= ? GROUP BY discord_user"),
+            ("dailies", "SELECT discord_user u, COUNT(*) played, SUM(solved) solved FROM daily_results "
+                        "WHERE puzzle_date >= ? GROUP BY discord_user"),
+            ("pickem", "SELECT discord_user u, COUNT(*) picks, SUM(correct = 1) hits, "
+                       "SUM(correct IS NOT NULL) graded FROM pickem_picks WHERE picked_at >= ? "
+                       "GROUP BY discord_user"),
+            ("bets", "SELECT discord_user u, COUNT(*) bets, AVG(clv) clv FROM bets "
+                     "WHERE placed_at >= ? GROUP BY discord_user"),
+            ("stocks", "SELECT discord_user u, COUNT(*) trades, COUNT(DISTINCT ticker) tickers "
+                       "FROM stock_trades WHERE executed_at >= ? GROUP BY discord_user"),
+            ("achievements", "SELECT discord_user u, COUNT(*) n FROM user_achievements "
+                             "WHERE unlocked_at >= ? GROUP BY discord_user"),
+        ]
+        for key, sql in q:
+            for r in await (await db.execute(sql, (since,))).fetchall():
+                d = dict(r)
+                put(d.pop("u"), key, d)
+        fav = ("SELECT discord_user u, game, COUNT(*) n FROM casino_history WHERE played_at >= ? "
+               "GROUP BY discord_user, game ORDER BY n ASC")
+        for r in await (await db.execute(fav, (since,))).fetchall():   # ascending → last write = top game
+            out.setdefault(r["u"], {}).setdefault("casino", {})["top_game"] = r["game"]
+        top_tk = ("SELECT discord_user u, ticker, COUNT(*) n FROM stock_trades WHERE executed_at >= ? "
+                  "GROUP BY discord_user, ticker ORDER BY n ASC")
+        for r in await (await db.execute(top_tk, (since,))).fetchall():
+            out.setdefault(r["u"], {}).setdefault("stocks", {})["top_ticker"] = r["ticker"]
+    return out
