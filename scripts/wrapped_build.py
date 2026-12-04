@@ -75,8 +75,22 @@ def react_total(m: dict) -> int:
     return sum(c for _, c in m["reacts"])
 
 
+def readable(text: str, names: dict) -> str:
+    """Discord markup → plain text: user mentions → @name, roles → @role, custom emoji → :name:."""
+    text = re.sub(r"<@!?(\d+)>", lambda g: "@" + names.get(g.group(1), "someone"), text)
+    text = re.sub(r"<@&\d+>", "@role", text)
+    text = re.sub(r"<#\d+>", "#channel", text)
+    return re.sub(r"<a?:(\w+):\d+>", r":\1:", text)
+
+
+def quotable(m: dict) -> bool:
+    """Fit for the hall of fame: has real words beyond mentions, no slurs."""
+    plain = re.sub(r"<[@#][!&]?\d+>", "", m["text"]).strip()
+    return len(plain) > 3 and not any(SLURS.match(w) for w in WORD.findall(plain.lower()))
+
+
 def quote(m: dict, names: dict) -> dict:
-    return {"name": names[m["uid"]], "uid": m["uid"], "text": m["text"][:280], "ch": m["ch"],
+    return {"name": names[m["uid"]], "uid": m["uid"], "text": readable(m["text"], names)[:280], "ch": m["ch"],
             "reacts": react_total(m), "emoji": [e for e, _ in m["reacts"]][:5], "date": m["dt"].date().isoformat()}
 
 
@@ -182,7 +196,7 @@ def build(msgs: list[dict], activity: dict) -> tuple[dict, dict, dict]:
         days = Counter(m["dt"].date() for m in ms)
         out_r = Counter({b: c for (a, b), c in replies.items() if a == uid})
         in_r = Counter({a: c for (a, b), c in replies.items() if b == uid})
-        best = max(ms, key=react_total)
+        best = max([m for m in ms if quotable(m)] or ms, key=react_total)
         people[uid] = {
             "uid": uid, "name": names[uid], "messages": len(ms), "rank": rank[uid],
             "share": round(100 * len(ms) / len(msgs), 1),
@@ -196,13 +210,13 @@ def build(msgs: list[dict], activity: dict) -> tuple[dict, dict, dict]:
             "words": signature_words(user_words[uid], all_words, sum(user_words[uid].values()), n_words),
             "emoji": top(Counter(e for m in ms for e in emojis(m["text"])), 5),
             "reactions": sum(react_total(m) for m in ms),
-            "top_message": quote(best, names) if react_total(best) >= 3 else None,
+            "top_message": quote(best, names) if react_total(best) >= 3 and quotable(best) else None,
             "replies_to": [[names[u], c] for u, c in out_r.most_common(3)],
             "replied_by": [[names[u], c] for u, c in in_r.most_common(3)],
             "avg_len": round(sum(len(m["text"]) for m in ms) / len(ms)),
             "files": sum(m["files"] for m in ms),
-            "first": (lambda f: {"date": f["dt"].date().isoformat(), "text": f["text"][:200]})(
-                next((m for m in ms if len(m["text"]) > 3), ms[0])),
+            "first": (lambda f: {"date": f["dt"].date().isoformat(), "text": readable(f["text"], names)[:200]})(
+                next((m for m in ms if quotable(m)), ms[0])),
             "sharplab": activity.get(uid, {}),
         }
 
@@ -222,7 +236,7 @@ def build(msgs: list[dict], activity: dict) -> tuple[dict, dict, dict]:
         "words": top(all_words, 25),
         "emoji": top(Counter(e for m in msgs for e in emojis(m["text"]))
                      + Counter({e: c for m in msgs for e, c in m["reacts"]}), 10),
-        "top_messages": [quote(m, names) for m in sorted(msgs, key=react_total, reverse=True)[:8]],
+        "top_messages": [quote(m, names) for m in sorted(filter(quotable, msgs), key=react_total, reverse=True)[:8]],
         "duos": [[names[a], names[b], c] for (a, b), c in duos.most_common(5)],
         "reactions": sum(react_total(m) for m in msgs),
         "files": sum(m["files"] for m in msgs),

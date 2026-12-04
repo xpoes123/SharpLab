@@ -62,7 +62,7 @@
     if (X.dailies) lab.push(card("Daily puzzles", `<div class="wr-mid">${num(X.dailies.solved)} solved</div><div class="wr-sub">${num(X.dailies.played)} played</div>`));
     if (X.pickem) lab.push(card("Pick'em", `<div class="wr-mid">${num(X.pickem.hits)}/${num(X.pickem.graded)}</div><div class="wr-sub">${X.pickem.graded ? Math.round((100 * X.pickem.hits) / X.pickem.graded) : 0}% right · ${num(X.pickem.picks)} picks</div>`));
     if (X.stocks) lab.push(card("Stocks", `<div class="wr-mid">${num(X.stocks.trades)} trades</div><div class="wr-sub">${num(X.stocks.tickers)} tickers · most traded ${esc(X.stocks.top_ticker)}</div>`));
-    if (X.bets) lab.push(card("Bets logged", `<div class="wr-mid">${num(X.bets.bets)}</div><div class="wr-sub">${X.bets.clv != null ? `avg CLV ${(X.bets.clv * 100).toFixed(1)}%` : "no CLV yet"}</div>`));
+    if (X.bets) lab.push(card("Bets logged", `<div class="wr-mid">${num(X.bets.bets)}</div><div class="wr-sub">${X.bets.clv != null ? `avg CLV ${X.bets.clv.toFixed(1)}%` : "no CLV yet"}</div>`));
     if (X.achievements) lab.push(card("Achievements", `<div class="wr-mid">${num(X.achievements.n)}</div><div class="wr-sub">unlocked this year</div>`));
     return `
       <div class="wr-card wide feature">
