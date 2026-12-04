@@ -107,8 +107,10 @@ Return ONLY JSON: {{"topics": [3-5 short topic labels, most-discussed first, e.g
 "persona": "a 2-5 word title for their role in the server, e.g. 'The Parlay Prophet'",
 "blurb": "2 sentences, playful and specific, light teasing ok, like a friend wrote it"}}
 
-Keep it affectionate. Never mention health, romantic relationships, money amounts or anything that reads
-as private or embarrassing; stick to interests, takes and vibes. No quotes longer than 6 words.
+Keep it affectionate. Never mention health, romantic relationships, money amounts, jobs/school/career,
+or anything that reads as private or embarrassing, and nothing that could read as an accusation (cheating,
+insider trading, anything illegal); stick to interests, takes and vibes. Refer to them by name or as
+"they", never he/she. No quotes longer than 6 words.
 
 Messages:
 {sample}"""
