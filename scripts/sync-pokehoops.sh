@@ -5,10 +5,10 @@
 # TV repo, commit there, and re-run this. The revision lands in web/static/pokehoops/VERSION.
 #   scripts/sync-pokehoops.sh [ref]          vendor TV ref (default: HEAD of the TV repo's current branch)
 #   scripts/sync-pokehoops.sh --check        exit 1 if the vendored files differ from the VERSION revision
-# TV_REPO overrides the TV checkout (default ~/code/tv).
+# TV_REPO overrides the TV checkout (default ~/code/play/tv).
 set -euo pipefail
 
-TV_REPO="${TV_REPO:-$HOME/code/tv}"
+TV_REPO="${TV_REPO:-$HOME/code/play/tv}"
 DST="$(cd "$(dirname "$0")/.." && pwd)/web/static/pokehoops"
 FILES=(engine.js ratings.js dex.js profiles.js battle.js movesets.js)
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT

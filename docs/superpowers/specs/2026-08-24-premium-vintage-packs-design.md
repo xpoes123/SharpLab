@@ -118,7 +118,7 @@ No card art in v1 (`headshot_url` null); reveals show text/emoji as today.
 
 ## 4. Pokémon sets (real-data seeder)
 
-Source: `~/code/pokemon-cards/data.json` — 15 real Scarlet & Violet-era sets with
+Source: `~/code/play/pokemon-cards/data.json` — 15 real Scarlet & Violet-era sets with
 card **names, rarities (8 tiers), real USD market prices, image paths**. Pokémon
 cards have an **intrinsic rarity and price**, so we do **not** re-rank by "fame";
 we map rarity directly and price from real data.

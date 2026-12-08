@@ -840,7 +840,7 @@ Expected: FAIL (ModuleNotFoundError: scripts.seed_pokemon)
 Create `scripts/extract_pokemon_data.py`:
 
 ```python
-"""One-off: trim ~/code/pokemon-cards/data.json into data/pokemon_cards.json.
+"""One-off: trim ~/code/play/pokemon-cards/data.json into data/pokemon_cards.json.
 
 Keeps only {id, name, cards:[{name, rarity, price_usd}]} — max price across variants.
 Run locally (has the source project), commit the output:
@@ -849,7 +849,7 @@ Run locally (has the source project), commit the output:
 import json
 import os
 
-SRC = os.path.expanduser("~/code/pokemon-cards/data.json")
+SRC = os.path.expanduser("~/code/play/pokemon-cards/data.json")
 OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
                    "data", "pokemon_cards.json")
 

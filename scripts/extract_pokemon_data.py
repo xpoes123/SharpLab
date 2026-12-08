@@ -1,4 +1,4 @@
-"""One-off: trim ~/code/pokemon-cards/data.json into data/pokemon_cards.json.
+"""One-off: trim ~/code/play/pokemon-cards/data.json into data/pokemon_cards.json.
 
 Keeps {id, name, cards:[{name, rarity, price_usd, img}]} — max price across variants;
 `img` is the source-relative path (e.g. "img/en_sv_sv03.5_001.webp"), served in prod at
@@ -8,7 +8,7 @@ https://pokemon.djiang.xyz/<img>. Run locally (has the source project), commit t
 import json
 import os
 
-SRC = os.path.expanduser("~/code/pokemon-cards/data.json")
+SRC = os.path.expanduser("~/code/play/pokemon-cards/data.json")
 OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
                    "data", "pokemon_cards.json")
 
