@@ -22,7 +22,7 @@ from urllib.parse import urlsplit
 
 from wall import spectrum
 from wall.engine import own_page, tile_map
-from wall.live import LEAGUES, TEAMS, stream_urls, team_slug
+from wall.live import LEAGUES, TEAMS, site_slug, stream_urls, team_slug
 
 DEFAULT_DELAY_S = 45.0
 KEEP_S = 600.0          # the tape's memory (delays are clamped to 120 s)
@@ -144,8 +144,8 @@ def host(url: str) -> str:
 def page_team(url: str) -> tuple[str, str] | None:
     """A topstreamer team page → (league, slug): https://topstreamer.site/nba/clippers → ("nba", "clippers")."""
     parts = [p for p in urlsplit(url).path.split("/") if p]
-    if len(parts) == 2 and parts[0] in TEAMS and parts[1] in TEAMS[parts[0]]:
-        return parts[0], parts[1]
+    if len(parts) == 2 and parts[0] in TEAMS:
+        return next(((parts[0], s) for s in TEAMS[parts[0]] if site_slug(parts[0], s) == parts[1]), None)
     return None
 
 

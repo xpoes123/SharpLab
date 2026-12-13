@@ -971,3 +971,27 @@ def test_encoder_vbv_holds_two_frames():
 def test_capture_never_holds_kwins_buffers():
     cmd = gst_cmd(97, "sink")
     assert "always-copy=true" in cmd and cmd.index("max-size-buffers=8") < cmd.index("videorate")
+
+
+def test_streams_link_and_slug_rules(api):
+    """/settings/wall edits the game-page link + per-league regex slug rules; live tiles, /teams and page_team follow."""
+    from wall import bands, live
+    app, _ = api
+    c = client(app)
+    g = {"home": {"name": "Bills"}, "away": {"name": "Ravens"}}
+    try:
+        assert c.get("/streams").json()["stream"] == STREAM
+        r = c.put("/streams", json={"stream": "https://new.example/", "slugs": {"nfl": [["^bills$", "buffalo-bills"], ["$", "-live"]]}})
+        assert r.status_code == 200 and "buffalo-bills-live" in r.json()["teams"]["nfl"]
+        assert live.stream_urls("nfl", g) == ["https://new.example/nfl/buffalo-bills-live", "https://new.example/nfl/ravens-live"]
+        assert bands.page_team("https://new.example/nfl/buffalo-bills-live") == ("nfl", "bills")
+        r = c.put("/streams", json={"stream": "https://new.example", "template": {"nfl": "{city}-{team}-live-stream-free-hd"}})
+        assert "san-francisco-49ers-live-stream-free-hd" in r.json()["teams"]["nfl"] and r.json()["teams"]["nba"][0] == "76ers"
+        assert live.stream_urls("nfl", g)[0] == "https://new.example/nfl/buffalo-bills-live-stream-free-hd"
+        assert c.put("/streams", json={"template": {"nfl": "{town}-{team}"}}).status_code == 422
+        assert c.put("/streams", json={"stream": "new.example"}).status_code == 422
+        assert c.put("/streams", json={"slugs": {"nfl": [["(", "x"]]}}).status_code == 422
+        assert c.put("/streams", json={"slugs": {"nfl": [["a", "\\9"]]}}).status_code == 422
+        assert c.get("/streams").json()["stream"] == "https://new.example"   # the bad PUTs changed nothing
+    finally:
+        live.CONF = None
