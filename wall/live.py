@@ -177,17 +177,22 @@ def carries(league: str, url: str, title=page_title) -> bool | None:
 
 def stream_urls(league: str, g: dict) -> list[str]:
     """The game's team pages, home first."""
-    return [f"{stream()}/{league}/{site_slug(league, s)}" for s in (team_slug(league, g["home"]), team_slug(league, g["away"])) if s]
+    return [team_url(league, s) for s in (team_slug(league, g["home"]), team_slug(league, g["away"])) if s]
+
+
+def team_url(league: str, slug: str) -> str:
+    """link/league/site-slug, or the pattern itself when it's a whole link ("https://x.com/{city}-{team}-live/")."""
+    s = site_slug(league, slug)
+    return s if s.startswith(("http://", "https://")) else f"{stream()}/{league}/{s}"
 
 
 def same_game(url: str, urls: list[str], scores: "Scores") -> bool:
     """Is one of urls another team's page for the game url shows? Fails open: no scoreboard, no answer."""
     for league in LEAGUES:
-        if f"{stream()}/{league}/" in url:
-            for g in (scores.get(league) or {}).get("games") or []:
-                feeds = stream_urls(league, g)
-                if g.get("state") in ("in", "pre") and url in feeds and any(u in feeds for u in urls):
-                    return True
+        for g in (scores.get(league) or {}).get("games") or []:
+            feeds = stream_urls(league, g)
+            if g.get("state") in ("in", "pre") and url in feeds and any(u in feeds for u in urls):
+                return True
     return False
 
 
