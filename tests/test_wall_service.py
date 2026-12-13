@@ -988,10 +988,14 @@ def test_streams_link_and_slug_rules(api):
         r = c.put("/streams", json={"stream": "https://new.example", "template": {"nfl": "{city}-{team}-live-stream-free-hd"}})
         assert "san-francisco-49ers-live-stream-free-hd" in r.json()["teams"]["nfl"] and r.json()["teams"]["nba"][0] == "76ers"
         assert live.stream_urls("nfl", g)[0] == "https://new.example/nfl/buffalo-bills-live-stream-free-hd"
+        c.put("/streams", json={"template": {"nfl": "https://nflwebcast.com/{city}-{team}-live-stream-online-free/"}})
+        assert live.stream_urls("nfl", g)[0] == "https://nflwebcast.com/buffalo-bills-live-stream-online-free/"
+        assert live.stream_urls("nba", {"home": {"name": "Knicks"}, "away": {"name": "Heat"}})[0] == STREAM + "/nba/knicks"
+        assert bands.page_team("https://nflwebcast.com/buffalo-bills-live-stream-online-free/") == ("nfl", "bills")
         assert c.put("/streams", json={"template": {"nfl": "{town}-{team}"}}).status_code == 422
         assert c.put("/streams", json={"stream": "new.example"}).status_code == 422
         assert c.put("/streams", json={"slugs": {"nfl": [["(", "x"]]}}).status_code == 422
         assert c.put("/streams", json={"slugs": {"nfl": [["a", "\\9"]]}}).status_code == 422
-        assert c.get("/streams").json()["stream"] == "https://new.example"   # the bad PUTs changed nothing
+        assert c.get("/streams").json()["template"]["nfl"].startswith("https://nflwebcast.com/")   # the bad PUTs changed nothing
     finally:
         live.CONF = None
