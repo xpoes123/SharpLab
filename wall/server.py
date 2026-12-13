@@ -34,7 +34,8 @@ from wall.engine import Session, own_page
 from wall.headless import Headless
 from wall.instance import BOARDS, Instance, WallError
 from wall.llm import LLMGuard
-from wall.live import LEAGUES, STREAM, TEAMS, Scores, live_games
+from wall import live
+from wall.live import LEAGUES, Scores, live_games
 from wall.presets import PresetStore, check_url, errors
 from wall.spotlight import Odds, Spotlight, state_list
 from wall.sync import STEP_S, Runner, SyncStore, tile_games
@@ -192,6 +193,7 @@ def build(cfg: Cfg | None = None, instances: dict[str, Instance] | None = None, 
           exitpoll: ExitPoll | None = None, odds: Odds | None = None, board: onair.Board | None = None,
           favs: onair.Favorites | None = None, swing: Swing | None = None) -> FastAPI:
     cfg = cfg or Cfg()
+    live.CONF = cfg.state / "streams.json"
     airs = board or onair.Board(log=BreakLog(cfg.state / "breaks.jsonl"))   # (not "board": the overlay endpoint below takes that name)
     favs = favs or onair.Favorites(cfg.state / "favorites.json")
     results = results or Results(replay(cfg.election_replay) if cfg.election_replay else None, cfg.state)
@@ -528,7 +530,18 @@ def build(cfg: Cfg | None = None, instances: dict[str, Instance] | None = None, 
 
     @app.get("/teams")
     def get_teams() -> dict:
-        return {"stream": STREAM, **TEAMS}
+        return live.site_teams()
+
+    @app.get("/streams")
+    def get_streams() -> dict:
+        """The game-page link + per-league slug rules (TV /settings/wall edits them; loopback only, not in REMOTE_OK)."""
+        c = live.conf()
+        return {"stream": live.stream(), "template": c.get("template") or {}, "slugs": c.get("slugs") or {}, "teams": live.site_teams()}
+
+    @app.put("/streams")
+    async def put_streams(request: Request) -> dict:
+        live.save_conf(await request.json())   # ValueError → 422 via value_error
+        return {**live.conf(), "teams": live.site_teams()}
 
     # ---- instances ----
     @app.get("/i")

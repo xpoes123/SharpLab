@@ -19,6 +19,7 @@ import threading
 import time
 import urllib.request
 from datetime import datetime
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
 STREAM = "https://topstreamer.site"
@@ -28,9 +29,100 @@ TEAMS = {   # topstreamer slugs (checked against the site 2026-11: all live page
     "nba": "76ers bucks bulls cavaliers celtics clippers grizzlies hawks heat hornets jazz kings knicks lakers magic mavericks nets nuggets "
            "pacers pelicans pistons raptors rockets spurs suns thunder timberwolves trailblazers warriors wizards".split(),
 }
+CITY = {lg: {k: (city, abbr) for k, city, abbr in (e.split("=") for e in v.split("; "))} for lg, v in {   # slug → (ESPN location, abbr)
+    "nfl": "49ers=San Francisco=SF; bears=Chicago=CHI; bengals=Cincinnati=CIN; bills=Buffalo=BUF; broncos=Denver=DEN; browns=Cleveland=CLE; buccaneers=Tampa Bay=TB; cardinals=Arizona=ARI; chargers=Los Angeles=LAC; chiefs=Kansas City=KC; colts=Indianapolis=IND; commanders=Washington=WSH; cowboys=Dallas=DAL; dolphins=Miami=MIA; eagles=Philadelphia=PHI; falcons=Atlanta=ATL; giants=New York=NYG; jaguars=Jacksonville=JAX; jets=New York=NYJ; lions=Detroit=DET; packers=Green Bay=GB; panthers=Carolina=CAR; patriots=New England=NE; raiders=Las Vegas=LV; rams=Los Angeles=LAR; ravens=Baltimore=BAL; saints=New Orleans=NO; seahawks=Seattle=SEA; steelers=Pittsburgh=PIT; texans=Houston=HOU; titans=Tennessee=TEN; vikings=Minnesota=MIN",
+    "nba": "76ers=Philadelphia=PHI; bucks=Milwaukee=MIL; bulls=Chicago=CHI; cavaliers=Cleveland=CLE; celtics=Boston=BOS; clippers=LA=LAC; grizzlies=Memphis=MEM; hawks=Atlanta=ATL; heat=Miami=MIA; hornets=Charlotte=CHA; jazz=Utah=UTAH; kings=Sacramento=SAC; knicks=New York=NY; lakers=Los Angeles=LAL; magic=Orlando=ORL; mavericks=Dallas=DAL; nets=Brooklyn=BKN; nuggets=Denver=DEN; pacers=Indiana=IND; pelicans=New Orleans=NO; pistons=Detroit=DET; raptors=Toronto=TOR; rockets=Houston=HOU; spurs=San Antonio=SA; suns=Phoenix=PHX; thunder=Oklahoma City=OKC; timberwolves=Minnesota=MIN; trailblazers=Portland=POR; warriors=Golden State=GS; wizards=Washington=WSH",
+}.items()}
 LEAGUES = {"nfl": "NFL", "nba": "NBA"}
 REFRESH_S = 120
 UA = {"User-Agent": "Mozilla/5.0 (homelab tv)"}
+
+
+CONF: Path | None = None   # $WALL_STATE_DIR/streams.json (server.build sets it); edited on the TV's /settings/wall
+_conf: list = [None, {}]   # (mtime, parsed)
+
+
+def conf() -> dict:
+    """{"stream": the default link, "template": {league: "{city}-{team}-live-hd"}, "slugs": {league: [[pattern, replacement], …]}}
+    (template first, then the regex rules in order); re-read when the file changes, so an
+    edit applies to the next tile without a restart. Missing / broken = topstreamer as-is."""
+    try:
+        m = CONF.stat().st_mtime if CONF else None
+    except OSError:
+        m = None
+    if m != _conf[0]:
+        try:
+            _conf[:] = [m, json.loads(CONF.read_text()) if m else {}]
+        except (OSError, ValueError):
+            _conf[:] = [m, {}]
+    return _conf[1]
+
+
+def check_conf(c: dict) -> dict:
+    """A /streams PUT → the cleaned config, or ValueError (bad link, bad regex)."""
+    stream = str(c.get("stream") or STREAM).strip().rstrip("/")
+    if not re.match(r"^https?://[^\s/]+(/\S*)?$", stream):
+        raise ValueError("The link needs http:// or https:// and no spaces.")
+    template = {}
+    for lg, t in (c.get("template") or {}).items():
+        if lg not in TEAMS:
+            raise ValueError(f"unknown league {lg!r}")
+        t = str(t).strip() or "{team}"
+        try:
+            fill(t, lg, TEAMS[lg][0])
+        except (KeyError, IndexError, ValueError) as e:
+            raise ValueError(f"{lg} pattern {t!r}: use only {{team}} {{city}} {{abbr}} {{league}} ({e})") from None
+        template[lg] = t
+    slugs = {}
+    for lg, rules in (c.get("slugs") or {}).items():
+        if lg not in TEAMS:
+            raise ValueError(f"unknown league {lg!r}")
+        slugs[lg] = []
+        for pat, rep in rules:
+            try:
+                for s in TEAMS[lg]:
+                    re.sub(pat, rep, s)
+            except (re.error, IndexError) as e:
+                raise ValueError(f"{lg} rule {pat!r} → {rep!r}: {e}") from None
+            slugs[lg].append([pat, rep])
+    return {"stream": stream, "template": template, "slugs": slugs}
+
+
+def save_conf(c: dict) -> dict:
+    c = check_conf(c)
+    tmp = CONF.with_suffix(".tmp")
+    tmp.write_text(json.dumps(c, indent=1))
+    tmp.replace(CONF)
+    return c
+
+
+def stream() -> str:
+    return conf().get("stream") or STREAM
+
+
+def fill(template: str, league: str, slug: str) -> str:
+    """"{city}-{team}-live" → "buffalo-bills-live" (city lowercased, spaces → dashes)."""
+    city, abbr = CITY.get(league, {}).get(slug, ("", ""))
+    return template.format(team=slug, city=city.lower().replace(" ", "-"), abbr=abbr.lower(), league=league)
+
+
+def site_slug(league: str, slug: str) -> str:
+    """Our team slug ("bills") → the site's: the league's template, then its regex rules in order ("^bills$" → "buffalo-bills")."""
+    try:
+        slug = fill((conf().get("template") or {}).get(league) or "{team}", league, slug)
+    except (KeyError, IndexError, ValueError):
+        pass
+    for pat, rep in (conf().get("slugs") or {}).get(league) or []:
+        try:
+            slug = re.sub(pat, rep, slug)
+        except (re.error, IndexError):
+            pass
+    return slug
+
+
+def site_teams() -> dict:
+    """What /teams answers: the link + each league's site slugs."""
+    return {"stream": stream(), **{lg: [site_slug(lg, s) for s in ss] for lg, ss in TEAMS.items()}}
 
 
 def team_slug(league: str, team: dict) -> str:
@@ -85,13 +177,13 @@ def carries(league: str, url: str, title=page_title) -> bool | None:
 
 def stream_urls(league: str, g: dict) -> list[str]:
     """The game's team pages, home first."""
-    return [f"{STREAM}/{league}/{s}" for s in (team_slug(league, g["home"]), team_slug(league, g["away"])) if s]
+    return [f"{stream()}/{league}/{site_slug(league, s)}" for s in (team_slug(league, g["home"]), team_slug(league, g["away"])) if s]
 
 
 def same_game(url: str, urls: list[str], scores: "Scores") -> bool:
     """Is one of urls another team's page for the game url shows? Fails open: no scoreboard, no answer."""
     for league in LEAGUES:
-        if f"{STREAM}/{league}/" in url:
+        if f"{stream()}/{league}/" in url:
             for g in (scores.get(league) or {}).get("games") or []:
                 feeds = stream_urls(league, g)
                 if g.get("state") in ("in", "pre") and url in feeds and any(u in feeds for u in urls):
