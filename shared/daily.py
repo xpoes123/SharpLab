@@ -51,6 +51,11 @@ _ERAS: list[tuple[str, list[str]]] = [
 TRIAL_DAYS: dict[str, tuple[str, str]] = {"2026-11-14": (unlock.ID, "medium")}   # Unlock debut
 
 
+# From this day every daily is "easy", tuned from real solve times to average 30–60s; no more expert
+# Sundays. Medium/hard live on in free play. Forward-only so earlier days still resolve.
+EASY_FROM = "2026-12-28"
+
+
 # ── puzzle-day & rotation ─────────────────────────────────────────────────────
 
 def puzzle_day(now_utc: datetime | None = None) -> str:
@@ -85,15 +90,15 @@ RAMP_EASY_DAYS = 5
 def schedule(day: str) -> tuple[str, str]:
     """(game_id, difficulty) for a puzzle-day. Before the first era only Trap the Pig runs; within an
     era the game rotates through that era's pool, anchored at the era's start (so retiring/adding a
-    game never disturbs earlier days). Difficulty cycles easy→medium→hard, except the first
-    RAMP_EASY_DAYS from launch are all easy."""
+    game never disturbs earlier days). Difficulty is always easy from EASY_FROM; before that it cycled
+    easy→medium→hard, except the first RAMP_EASY_DAYS from launch."""
     # Trial games: a one-off sneak-peek day, OUT of the rotation. Promote into _ERAS only once
     # daily_results shows people played it (Mastermind/Windmill were pulled within days).
     if day in TRIAL_DAYS:
         return TRIAL_DAYS[day]
-    # Super-hard Sundays: an expert (40+ move) Rush Hour (plus a one-off sneak peek on 2026-11-03).
+    # Super-hard Sundays (retired at EASY_FROM): an expert (40+ move) Rush Hour (plus a one-off sneak peek on 2026-11-03).
     # Forward-only: earlier days keep their scheduled game so cached puzzles/leaderboards resolve.
-    if day >= "2026-11-03" and (date.fromisoformat(day).weekday() == 6 or day == "2026-11-03"):
+    if "2026-11-03" <= day < EASY_FROM and (date.fromisoformat(day).weekday() == 6 or day == "2026-11-03"):
         return rushhour.ID, "expert"
     i = day_index(day)
     era = None
@@ -106,7 +111,7 @@ def schedule(day: str) -> tuple[str, str]:
         start, pool = era
         game_id = pool[(i - day_index(start)) % len(pool)]
     diffs = DAILY_GAMES[game_id].DIFFICULTIES
-    if 0 <= i - day_index(LAUNCH_DAY) < RAMP_EASY_DAYS and "easy" in diffs:
+    if (day >= EASY_FROM or 0 <= i - day_index(LAUNCH_DAY) < RAMP_EASY_DAYS) and "easy" in diffs:
         return game_id, "easy"
     return game_id, diffs[i % len(diffs)]
 

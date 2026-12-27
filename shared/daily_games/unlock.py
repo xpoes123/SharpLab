@@ -37,7 +37,7 @@ HOWTO = (
 
 # difficulty → (grid size, (min, max) dots, candidates tried, target effort or None = hardest found)
 _PARAMS = {
-    "easy":   (4, (8, 11), 30, 60),
+    "easy":   (4, (7, 9), 30, 20),      # effort 60 averaged 75s as a daily; aim is 30-60s
     "medium": (4, (9, 13), 60, None),
     "hard":   (5, (12, 18), 60, None),
 }

@@ -1,5 +1,5 @@
 """Daily engine — rollover, rotation, seeding determinism, scoring, rewards."""
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 
 from shared import daily
 
@@ -93,3 +93,10 @@ def test_super_hard_sundays_forward_only():
     assert daily.schedule("2026-11-08") == ("rushhour", "expert")   # a Sunday
     assert daily.schedule("2026-11-01")[1] != "expert"             # past Sunday untouched
     assert daily.schedule("2026-11-04")[1] != "expert"
+    assert daily.schedule("2026-12-27") == ("rushhour", "expert")   # the last one
+
+
+def test_every_daily_is_easy_from_dec_28():
+    days = [(date(2026, 12, 28) + timedelta(days=n)).isoformat() for n in range(60)]
+    assert {daily.schedule(d)[1] for d in days} == {"easy"}
+    assert {daily.schedule(d)[0] for d in days} == {"evens", "unlock", "countdown", "rushhour"}

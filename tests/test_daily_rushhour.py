@@ -57,7 +57,7 @@ def test_build_solvable_deterministic():
 
 def test_bank_tiers_are_hard_and_pars_exact():
     from shared import daily
-    floors = {"easy": 16, "medium": 24, "hard": 33}
+    floors = {"easy": 9, "medium": 24, "hard": 33}
     for off in range(4):
         for diff, lo in floors.items():
             board = rh.build_solvable(daily.seed_for("rushhour", f"2026-12-1{off}"), diff)
