@@ -23,6 +23,7 @@ parser only.
 from __future__ import annotations
 
 import random
+from itertools import combinations
 
 ID = "countdown"
 NAME = "Countdown"
@@ -44,6 +45,8 @@ HOWTO = (
 LARGE = [25, 50, 75, 100]
 # difficulty → (target low, target high). Wider/higher targets are harder to hit exactly.
 _TARGET = {"easy": (101, 499), "medium": (101, 799), "hard": (300, 999)}
+# Easy boards need exactly this many numbers: past dailies at 4 took ~5-30s, 5-6 took minutes.
+_EASY_NUMBERS = 4
 _SOLVE_BUDGET = 200_000     # max combine steps the solver explores before giving up on a board
 
 
@@ -223,6 +226,15 @@ def solve(numbers: list[int], target: int) -> tuple[bool, int, str | None]:
     return (True, used, expr)
 
 
+def min_numbers(numbers: list[int], target: int, cap: int = 6) -> int | None:
+    """Fewest numbers that reach the target exactly, or None if it takes more than `cap`."""
+    for k in range(1, cap + 1):
+        for sub in combinations(numbers, k):
+            if _dfs([(n, str(n), 1) for n in sub], target, [_SOLVE_BUDGET]):
+                return k
+    return None
+
+
 def _pick_numbers(rng: random.Random) -> list[int]:
     """Six numbers: 0–4 'large' from {25,50,75,100}, the rest 'small' from two sets of 1..10."""
     n_large = rng.randrange(5)
@@ -255,7 +267,10 @@ def build_solvable(seed: int, difficulty: str, attempts: int = 400) -> dict:
     for attempt in range(attempts):
         s = (seed + attempt * 2654435761) & 0xFFFFFFFF
         board = generate(s, difficulty)
-        ok, _used, _expr = solve(board["numbers"], board["target"])
+        if difficulty == "easy":
+            ok = min_numbers(board["numbers"], board["target"], _EASY_NUMBERS) == _EASY_NUMBERS
+        else:
+            ok, _used, _expr = solve(board["numbers"], board["target"])
         if ok:
             return {"numbers": board["numbers"], "target": board["target"], "difficulty": difficulty}
     # Fallback (effectively never hit): construct a target that is solvable by construction, so a
@@ -269,7 +284,10 @@ def build_solvable(seed: int, difficulty: str, attempts: int = 400) -> dict:
 
 def par(puzzle: dict) -> tuple[int, bool]:
     """Par = the numbers used by the first solution the solver finds — an ACHIEVABLE count that
-    good players match or beat. approx=True: it's a benchmark, not a proven minimum."""
+    good players match or beat. approx=True: it's a benchmark, not a proven minimum. Easy boards get
+    the exact minimum."""
+    if puzzle.get("difficulty") == "easy":
+        return min_numbers(puzzle["numbers"], puzzle["target"]) or 2, False
     ok, used, _expr = solve(puzzle["numbers"], puzzle["target"])
     return (used if ok else 2, True)
 

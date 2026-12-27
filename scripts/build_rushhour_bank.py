@@ -12,7 +12,7 @@ import random
 import sys
 from pathlib import Path
 
-TIERS = {"easy": (16, 21), "medium": (24, 31), "hard": (33, 39), "expert": (40, 99)}
+TIERS = {"easy": (9, 12), "medium": (24, 31), "hard": (33, 39), "expert": (40, 99)}
 PER_TIER = 500
 OUT = Path(__file__).resolve().parent.parent / "shared/daily_games/rushhour_bank.txt"
 

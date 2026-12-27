@@ -66,7 +66,7 @@ def test_validate_rejects_non_solutions():
 def test_par_is_achievable():
     board = cd.build_solvable(7, "easy")
     p, approx = cd.par(board)
-    assert p >= 1 and approx is True
+    assert p >= 1 and not approx   # easy pars are exact
 
 
 def test_rotation_countdown_live_and_mastermind_retired():
@@ -86,3 +86,10 @@ def test_rotation_countdown_live_and_mastermind_retired():
 def test_share_grid_smoke():
     s = cd.share_grid({"primary": 4, "secondary": 63000}, {"difficulty": "easy", "par": 5, "number": 12})
     assert "Countdown #12" in s and "1:03" in s
+
+
+def test_easy_boards_need_exactly_four_numbers():
+    for seed in range(8):
+        b = cd.build_solvable(seed, "easy")
+        assert cd.min_numbers(b["numbers"], b["target"]) == 4
+        assert cd.par(b) == (4, False)
